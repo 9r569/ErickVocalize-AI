@@ -42,7 +42,10 @@ Requirements: Node.js 22 and npm.
 
        npx supabase login
        npx supabase link --project-ref YOUR_PROJECT_REF
+       npx supabase migration list
        npx supabase db push
+
+   On an existing database, inspect migration history and current tables first. If the schema was previously applied manually, reconcile the migration history with `supabase migration repair`; do not blindly rerun the initial schema against existing tables.
 
 4. Register the first user. The database trigger assigns the first registered account the administrator role; subsequent accounts are operators by default. Review this onboarding behavior before opening public registration.
 5. Add `LOVABLE_API_KEY` as a server-side secret to enable live agent and evaluation calls. Without it, live evaluations are blocked; deterministic demo workflows remain separate.
