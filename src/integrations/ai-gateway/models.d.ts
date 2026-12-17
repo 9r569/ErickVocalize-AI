@@ -1,4 +1,4 @@
-// Generated model catalog entry for the bundled OpenAI Astra Responses contract.
+// Model catalog augmentation for the bundled OpenAI Astra Responses contract.
 // Keep this model id aligned with the server-side provider configuration.
 import "@lovable.dev/ai-gateway";
 
