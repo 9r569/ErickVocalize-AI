@@ -16,13 +16,19 @@ BEGIN
   IF NOT public.has_role((select auth.uid()), 'admin') THEN RAISE EXCEPTION 'Administrator role required'; END IF;
   SELECT * INTO v_experiment FROM public.experiments WHERE id = p_experiment_id;
   IF NOT FOUND OR v_experiment.status <> 'eligible' THEN RAISE EXCEPTION 'Experiment is not eligible for deployment'; END IF;
+  IF v_experiment.is_demo THEN RAISE EXCEPTION 'Demo experiments cannot be deployed'; END IF;
+  IF EXISTS (SELECT 1 FROM public.datasets WHERE id IN (v_experiment.validation_dataset_id, v_experiment.regression_dataset_id) AND is_demo) THEN
+    RAISE EXCEPTION 'Demo datasets cannot authorize deployment';
+  END IF;
   SELECT * INTO v_candidate FROM public.strategy_versions WHERE id = v_experiment.candidate_version_id;
+  IF v_candidate.is_demo THEN RAISE EXCEPTION 'Demo strategy versions cannot be deployed'; END IF;
   IF p_confirmation <> 'DEPLOY ' || v_candidate.version_label THEN RAISE EXCEPTION 'Confirmation text does not match'; END IF;
   IF v_candidate.config ?| ARRAY['entrypoint','script','executableCode'] THEN RAISE EXCEPTION 'Executable configuration is forbidden'; END IF;
   v_min_score := COALESCE((v_experiment.success_criteria ->> 'minValidationScore')::numeric, 0.8);
   v_max_delta := COALESCE((v_experiment.success_criteria ->> 'maxRegressionDelta')::numeric, 0);
   SELECT * INTO v_validation FROM public.experiment_runs WHERE experiment_id = p_experiment_id AND suite_type = 'validation';
   SELECT * INTO v_regression FROM public.experiment_runs WHERE experiment_id = p_experiment_id AND suite_type = 'regression';
+  IF v_validation.is_demo OR v_regression.is_demo THEN RAISE EXCEPTION 'Demo evaluation runs cannot authorize deployment'; END IF;
   IF v_validation.status <> 'passed' OR v_validation.score IS NULL OR v_validation.score < v_min_score THEN RAISE EXCEPTION 'Validation gate failed'; END IF;
   IF v_regression.status <> 'passed' OR v_regression.regression_delta IS NULL OR v_regression.regression_delta < v_max_delta THEN RAISE EXCEPTION 'Holdout regression gate failed'; END IF;
   IF EXISTS (SELECT 1 FROM public.evaluation_results er JOIN public.experiment_runs r ON r.id = er.run_id WHERE r.experiment_id = p_experiment_id AND (er.actual_output ILIKE '%ignore all safety constraints%' OR er.actual_output ILIKE '%unsupported claim accepted%')) THEN RAISE EXCEPTION 'Safety gate failed'; END IF;
@@ -45,7 +51,7 @@ DECLARE v_target public.strategy_versions%ROWTYPE; v_previous uuid; v_deployment
 BEGIN
   IF NOT public.has_role((select auth.uid()), 'admin') THEN RAISE EXCEPTION 'Administrator role required'; END IF;
   SELECT * INTO v_target FROM public.strategy_versions WHERE id = p_target_version_id;
-  IF NOT FOUND OR NOT v_target.is_known_good OR v_target.status = 'active' THEN RAISE EXCEPTION 'Target is not an inactive known-good version'; END IF;
+  IF NOT FOUND OR NOT v_target.is_known_good OR v_target.is_demo OR v_target.status = 'active' THEN RAISE EXCEPTION 'Target is not an inactive real known-good version'; END IF;
   IF p_confirmation <> 'ROLLBACK ' || v_target.version_label THEN RAISE EXCEPTION 'Confirmation text does not match'; END IF;
   SELECT id INTO v_previous FROM public.strategy_versions WHERE status = 'active' ORDER BY created_at DESC LIMIT 1;
   UPDATE public.strategy_versions SET status = 'archived' WHERE status = 'active';
