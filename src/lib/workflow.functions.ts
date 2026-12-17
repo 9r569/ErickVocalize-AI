@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireRole, recordAudit } from "./server-utils.server";
+import type { Database } from "@/integrations/supabase/types";
 
 const roles = ["Planner", "Researcher", "Critic", "Verifier", "Synthesizer"] as const;
 
@@ -33,7 +34,7 @@ export const runWorkflow = createServerFn({ method: "POST" })
       context.supabase.from("knowledge_records").select("id,title,content,source").eq("status", "active").eq("record_type", "durable").limit(6),
     ]);
     if (agentsError) throw new Error(agentsError.message);
-    const orderedAgents = roles.map((role) => agents?.find((agent) => agent.role === role));
+    const orderedAgents = roles.map((role) => agents?.find((agent: Database["public"]["Tables"]["agents"]["Row"]) => agent.role === role));
     if (orderedAgents.some((agent) => !agent)) throw new Error("The five required agent roles are not all registered");
     const { data: workflow, error: workflowError } = await context.supabase.from("workflows").insert({
       name: data.objective.slice(0, 72), objective: data.objective, status: "running", mode: data.mode,
@@ -42,7 +43,7 @@ export const runWorkflow = createServerFn({ method: "POST" })
     if (workflowError || !workflow) throw new Error(workflowError?.message ?? "Workflow could not be created");
 
     const previousOutputs: string[] = [];
-    const knowledgeIds = (knowledge ?? []).map((record) => record.id);
+    const knowledgeIds = (knowledge ?? []).map((record: Pick<Database["public"]["Tables"]["knowledge_records"]["Row"], "id" | "title" | "content" | "source">) => record.id);
     try {
       for (const [index, agent] of orderedAgents.entries()) {
         if (!agent) continue;
@@ -58,13 +59,13 @@ export const runWorkflow = createServerFn({ method: "POST" })
           output = demoStage(role, data.objective, knowledgeIds);
         } else {
           const { generateLiveText } = await import("./model.server");
-          const evidence = (knowledge ?? []).map((record) => `ID ${record.id}\nTITLE ${record.title}\nSOURCE ${record.source}\nCONTENT ${record.content}`).join("\n\n");
+          const evidence = (knowledge ?? []).map((record: Pick<Database["public"]["Tables"]["knowledge_records"]["Row"], "id" | "title" | "content" | "source">) => `ID ${record.id}\nTITLE ${record.title}\nSOURCE ${record.source}\nCONTENT ${record.content}`).join("\n\n");
           const text = await generateLiveText(
             `You are the ${role} in a controlled research workflow. Perform only this role. Be concise and explicit about uncertainty. Never claim to modify source code or deploy anything. Cite supplied internal knowledge record IDs in square brackets for claims based on them. If evidence is insufficient, say so.`,
             `OBJECTIVE:\n${data.objective}\n\nINTERNAL KNOWLEDGE:\n${evidence}\n\nPREVIOUS AGENT OUTPUTS:\n${previousOutputs.join("\n\n") || "None"}\n\nReturn a single ${role} result with internal record ID citations where relevant.`,
             role === "Critic" || role === "Verifier" ? "medium" : "low",
           );
-          output = { text, citations: knowledgeIds.filter((id) => text.includes(id)), simulated: false };
+          output = { text, citations: knowledgeIds.filter((id: string) => text.includes(id)), simulated: false };
         }
         const { error: updateError } = await context.supabase.from("workflow_steps").update({ status: "completed", output, completed_at: new Date().toISOString() }).eq("id", step.id);
         if (updateError) throw new Error(updateError.message);
