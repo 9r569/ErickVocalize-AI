@@ -252,8 +252,7 @@ CREATE TABLE public.experiment_runs (
   error text,
   is_demo boolean NOT NULL DEFAULT false,
   started_at timestamptz,
-  completed_at timestamptz,
-  UNIQUE (experiment_id, suite_type)
+  completed_at timestamptz
 );
 GRANT SELECT ON public.experiment_runs TO anon, authenticated;
 GRANT INSERT, UPDATE, DELETE ON public.experiment_runs TO authenticated;
