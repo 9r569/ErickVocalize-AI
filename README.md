@@ -32,9 +32,22 @@ The lexical scoring utility is a transparent word-overlap rubric. It is not a se
 - Drizzle schema/migrations
 - Vitest
 
-## Local development
+## Setup and local development
 
-Requirements: Node.js compatible with the project toolchain and npm.
+Requirements: Node.js 22 and npm.
+
+1. Copy `.env.example` to `.env` and set the Supabase project URL and publishable key.
+2. Set `SUPABASE_SERVICE_ROLE_KEY` only in the server environment. Never expose it through a `VITE_` variable or commit it.
+3. Link the Supabase project and apply the tracked migrations:
+
+       npx supabase login
+       npx supabase link --project-ref YOUR_PROJECT_REF
+       npx supabase db push
+
+4. Register the first user. The database trigger assigns the first registered account the administrator role; subsequent accounts are operators by default. Review this onboarding behavior before opening public registration.
+5. Add `LOVABLE_API_KEY` as a server-side secret to enable live agent and evaluation calls. Without it, live evaluations are blocked; deterministic demo workflows remain separate.
+
+Then install and run:
 
     npm install
     npm run dev
