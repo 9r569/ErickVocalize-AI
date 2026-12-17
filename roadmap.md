@@ -18,7 +18,7 @@
 ## Still required before production
 
 - [ ] Expand evaluation metrics beyond lexical coverage with independently validated semantic and task-specific evaluators.
-- [x] Implement experiment orchestration that runs validation and independent holdout suites (live model calls; capped at 30 active cases per suite).
+- [x] Implement experiment orchestration that runs validation and independent holdout suites (live model calls; capped at 10 active cases per suite).
 - [x] Calculate experiment eligibility from completed validation, regression and configured obvious safety-pattern gates.
 - [x] Generate and persist drift snapshots from real baseline/candidate output comparisons.
 - [ ] Add end-to-end tests for knowledge CRUD, evaluation runs, experiment lifecycle, deployment and rollback.
