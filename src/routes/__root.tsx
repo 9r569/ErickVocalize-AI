@@ -21,7 +21,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "EVOCORE — Self-Evolving Autonomous AI Platform" },
+      { title: "EVOCORE — Controlled AI Improvement Platform" },
       { name: "description", content: "A controlled research platform for agent orchestration, measurable evaluation, behavior drift, knowledge memory, and operator-gated releases." },
       { name: "author", content: "EVOCORE Research" },
       { property: "og:title", content: "EVOCORE Research Control Plane" },
