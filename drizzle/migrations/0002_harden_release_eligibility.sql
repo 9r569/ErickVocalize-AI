@@ -24,6 +24,7 @@ DECLARE
   v_min_score numeric;
   v_max_delta numeric;
 BEGIN
+  PERFORM pg_advisory_xact_lock(918275);
   IF NOT public.has_role((select auth.uid()), 'admin') THEN RAISE EXCEPTION 'Administrator role required'; END IF;
   SELECT * INTO v_experiment FROM public.experiments WHERE id = p_experiment_id;
   IF NOT FOUND OR v_experiment.status <> 'eligible' THEN RAISE EXCEPTION 'Experiment is not eligible for deployment'; END IF;
@@ -32,6 +33,7 @@ BEGIN
     RAISE EXCEPTION 'Demo datasets cannot authorize deployment';
   END IF;
   SELECT * INTO v_candidate FROM public.strategy_versions WHERE id = v_experiment.candidate_version_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Candidate strategy version not found'; END IF;
   IF v_candidate.is_demo THEN RAISE EXCEPTION 'Demo strategy versions cannot be deployed'; END IF;
   IF p_confirmation <> 'DEPLOY ' || v_candidate.version_label THEN RAISE EXCEPTION 'Confirmation text does not match'; END IF;
   IF v_candidate.config ?| ARRAY['entrypoint','script','executableCode'] THEN RAISE EXCEPTION 'Executable configuration is forbidden'; END IF;
@@ -60,6 +62,7 @@ CREATE OR REPLACE FUNCTION public.commit_rollback(p_target_version_id uuid, p_re
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE v_target public.strategy_versions%ROWTYPE; v_previous uuid; v_deployment uuid := gen_random_uuid(); v_actor text;
 BEGIN
+  PERFORM pg_advisory_xact_lock(918275);
   IF NOT public.has_role((select auth.uid()), 'admin') THEN RAISE EXCEPTION 'Administrator role required'; END IF;
   SELECT * INTO v_target FROM public.strategy_versions WHERE id = p_target_version_id;
   IF NOT FOUND OR NOT v_target.is_known_good OR v_target.is_demo OR v_target.status = 'active' THEN RAISE EXCEPTION 'Target is not an inactive real known-good version'; END IF;
