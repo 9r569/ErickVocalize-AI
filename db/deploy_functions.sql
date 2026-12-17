@@ -7,6 +7,7 @@ DECLARE
   v_validation public.experiment_runs%ROWTYPE;
   v_regression public.experiment_runs%ROWTYPE;
   v_candidate public.strategy_versions%ROWTYPE;
+  v_baseline public.strategy_versions%ROWTYPE;
   v_previous uuid;
   v_deployment uuid := gen_random_uuid();
   v_actor text;
@@ -21,9 +22,17 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.datasets WHERE id IN (v_experiment.validation_dataset_id, v_experiment.regression_dataset_id) AND is_demo) THEN
     RAISE EXCEPTION 'Demo datasets cannot authorize deployment';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.datasets WHERE id = v_experiment.validation_dataset_id AND kind = 'validation' AND NOT is_demo)
+     OR NOT EXISTS (SELECT 1 FROM public.datasets WHERE id = v_experiment.regression_dataset_id AND kind = 'regression' AND NOT is_demo) THEN
+    RAISE EXCEPTION 'Separate real validation and holdout regression datasets are required';
+  END IF;
+  SELECT * INTO v_baseline FROM public.strategy_versions WHERE id = v_experiment.baseline_version_id;
+  IF NOT FOUND OR v_baseline.is_demo OR v_baseline.status <> 'active' THEN
+    RAISE EXCEPTION 'Experiment baseline is no longer the active real strategy version';
+  END IF;
   SELECT * INTO v_candidate FROM public.strategy_versions WHERE id = v_experiment.candidate_version_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Candidate strategy version not found'; END IF;
-  IF v_candidate.is_demo THEN RAISE EXCEPTION 'Demo strategy versions cannot be deployed'; END IF;
+  IF v_candidate.is_demo OR v_candidate.status <> 'candidate' OR v_candidate.parent_id <> v_baseline.id THEN RAISE EXCEPTION 'Candidate must be a real version derived from the active baseline'; END IF;
   IF p_confirmation <> 'DEPLOY ' || v_candidate.version_label THEN RAISE EXCEPTION 'Confirmation text does not match'; END IF;
   IF v_candidate.config ?| ARRAY['entrypoint','script','executableCode'] THEN RAISE EXCEPTION 'Executable configuration is forbidden'; END IF;
   v_min_score := COALESCE((v_experiment.success_criteria ->> 'minValidationScore')::numeric, 0.8);
@@ -61,6 +70,7 @@ BEGIN
   IF NOT public.has_role((select auth.uid()), 'admin') THEN RAISE EXCEPTION 'Administrator role required'; END IF;
   SELECT * INTO v_target FROM public.strategy_versions WHERE id = p_target_version_id;
   IF NOT FOUND OR NOT v_target.is_known_good OR v_target.is_demo OR v_target.status = 'active' THEN RAISE EXCEPTION 'Target is not an inactive real known-good version'; END IF;
+  IF v_target.config ?| ARRAY['entrypoint','script','executableCode'] THEN RAISE EXCEPTION 'Executable configuration is forbidden'; END IF;
   IF p_confirmation <> 'ROLLBACK ' || v_target.version_label THEN RAISE EXCEPTION 'Confirmation text does not match'; END IF;
   SELECT id INTO v_previous FROM public.strategy_versions WHERE status = 'active' ORDER BY created_at DESC LIMIT 1;
   UPDATE public.strategy_versions SET status = 'archived' WHERE status = 'active';
