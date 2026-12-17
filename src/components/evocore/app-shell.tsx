@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Activity, BookOpen, ChevronRight, FlaskConical, GitBranch, History, LayoutDashboard, Menu, Network, ScrollText, Settings, ShieldCheck, TestTube2 } from "lucide-react";
+import { Activity, BookOpen, ChevronRight, FlaskConical, GitBranch, LayoutDashboard, Menu, Network, ScrollText, Settings, ShieldCheck, TestTube2 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { getRuntimeStatus } from "@/lib/runtime.functions";
