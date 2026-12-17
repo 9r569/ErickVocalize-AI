@@ -135,8 +135,8 @@ export function VersionsModule() {
   const [reason,setReason]=useState("");
   const [confirmation,setConfirmation]=useState("");
   const [error,setError]=useState<unknown>(null);
-  const eligible=data.experiments.filter(e=>e.status==="eligible");
-  const rollbackTargets=data.versions.filter(v=>v.is_known_good&&v.status!=="active");
+  const eligible=data.experiments.filter(e=>e.status==="eligible"&&!e.is_demo);
+  const rollbackTargets=data.versions.filter(v=>v.is_known_good&&!v.is_demo&&v.status!=="active");
   const deploy=async()=>{
     setError(null);
     if(!experimentId||!reason.trim()){setError(new Error("Select an eligible experiment and enter a release reason."));return;}
