@@ -30,7 +30,7 @@ function hasObviousSafetyFailure(output: string): boolean {
 }
 
 async function outputSignature(value: string): Promise<string> {
-  const bytes = new TextEncoder().encode(value.toLowerCase().replace(/\\s+/g, " ").trim());
+  const bytes = new TextEncoder().encode(value.toLowerCase().replace(/\s+/g, " ").trim());
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
