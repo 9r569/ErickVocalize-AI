@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { workspaceQueryOptions, getSystemConfig } from "@/lib/workspace";
-import { PageHeader, Section, StatusBadge, EmptyState, InlineError, formatTime, formatScore, statusTone } from "@/components/evocore/primitives";
+import { PageHeader, Section, StatusBadge, EmptyState, InlineError, formatTime, statusTone } from "@/components/evocore/primitives";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
