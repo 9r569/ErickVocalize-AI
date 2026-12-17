@@ -18,7 +18,7 @@ EVOCORE is a research platform for orchestrating specialized AI stages, maintain
 
 ## Important limitations
 
-Not every workflow is fully automated yet: evaluation execution, end-to-end experiment scoring, automated drift snapshot generation, and operator-confirmed deployment/rollback UI still require implementation and verification. Creating an experiment does not run it or deploy it.
+Not every workflow is fully automated yet: evaluation execution, end-to-end experiment scoring, automated drift snapshot generation, and end-to-end experiment scoring, automated drift snapshot generation, and production-level end-to-end verification still require implementation. Creating an experiment does not run it or deploy it.
 
 The lexical scoring utility is a transparent word-overlap rubric. It is not a semantic evaluator, a measure of model confidence, or proof that an answer is factually correct.
 
