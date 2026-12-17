@@ -1,3 +1,9 @@
+-- Preserve every evaluation attempt instead of overwriting the previous validation/regression run.
+ALTER TABLE public.experiment_runs
+  DROP CONSTRAINT IF EXISTS experiment_runs_experiment_id_suite_type_key;
+CREATE INDEX IF NOT EXISTS experiment_runs_experiment_suite_started_idx
+  ON public.experiment_runs (experiment_id, suite_type, started_at DESC);
+
 -- Existing installs: make the two seeded baseline versions usable as real baselines.
 UPDATE public.strategy_versions
 SET is_demo = false
