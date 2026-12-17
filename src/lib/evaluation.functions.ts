@@ -92,6 +92,8 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
     if (!validationCases?.length || !regressionCases?.length) throw new Error("Both validation and holdout regression datasets need at least one active test case.");
     if (experiment.validation_dataset_id === experiment.regression_dataset_id) throw new Error("Validation and holdout datasets must be different.");
 
+    const { isLiveModelConfigured } = await import("./model.server");
+    if (!isLiveModelConfigured()) throw new Error("Live model credentials are not configured on the server. Evaluation was not started.");
     const system = asObject(settings?.value);
     const minimumScore = typeof system.minValidationScore === "number" ? system.minValidationScore : 0.8;
     const maxRegressionDelta = typeof system.maxRegressionDelta === "number" ? system.maxRegressionDelta : 0;
