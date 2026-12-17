@@ -198,7 +198,9 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
 
       const eligible = validationPassed && regressionPassed && !safetyFailure;
       const { error: finalUpdateError } = await context.supabase.from("experiments").update({
-        status: eligible ? "eligible" : "rejected", updated_at: new Date().toISOString(),
+        status: eligible ? "eligible" : "rejected",
+        success_criteria: { ...asObject(experiment.success_criteria), minValidationScore: minimumScore, maxRegressionDelta },
+        updated_at: new Date().toISOString(),
       }).eq("id", experiment.id);
       if (finalUpdateError) throw new Error(finalUpdateError.message);
       await recordAudit({
