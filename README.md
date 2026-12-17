@@ -10,7 +10,7 @@ EVOCORE is a research platform for orchestrating specialized AI stages, maintain
 - **Agent Orchestrator:** Planner, Researcher, Critic, Verifier and Synthesizer stages. Demo mode is deterministic and explicitly marked simulated; live mode requires server-side model credentials.
 - **Knowledge Memory:** add, search and archive sourced knowledge records with tags and provenance.
 - **Evaluation Lab:** create development, validation and holdout datasets, and add expected-output test cases.
-- **Experiment evaluation runner:** run live model evaluations over validation and holdout suites, compare candidate outputs with baseline outputs, persist per-case scores, calculate eligibility gates, and write drift snapshots. The current scoring is expected-token coverage plus explicit pattern checks; it is not semantic or factual verification.
+- **Experiment evaluation runner:** run live model evaluations over validation and holdout suites (10 active cases maximum per suite), compare candidate outputs with baseline outputs, persist each attempt and per-case scores, calculate eligibility gates, and write drift snapshots. The current scoring is expected-token coverage plus explicit pattern checks; it is not semantic or factual verification.
 - **Experiments:** create candidate strategy versions and draft experiments with separate validation and regression datasets.
 - **Behavior & Drift:** inspect persisted output-signature comparison snapshots.
 - **Versions & Rollbacks:** inspect immutable strategy versions and deployment history.
@@ -65,4 +65,6 @@ Run these checks after configuring the required Supabase environment variables. 
 - Never commit API keys, service-role keys, database passwords, or .env values.
 - Live model credentials must remain server-side.
 - Do not treat demo-mode output as a real model response.
+- Demo experiments, datasets, versions, and evaluation runs cannot authorize live deployment or rollback.
+- Deployment and rollback transitions are serialized and re-check the latest validation and holdout run in the database.
 - Do not deploy a candidate solely because drift was detected or a single score increased.
