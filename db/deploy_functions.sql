@@ -28,8 +28,8 @@ BEGIN
   IF v_candidate.config ?| ARRAY['entrypoint','script','executableCode'] THEN RAISE EXCEPTION 'Executable configuration is forbidden'; END IF;
   v_min_score := COALESCE((v_experiment.success_criteria ->> 'minValidationScore')::numeric, 0.8);
   v_max_delta := COALESCE((v_experiment.success_criteria ->> 'maxRegressionDelta')::numeric, 0);
-  SELECT * INTO v_validation FROM public.experiment_runs WHERE experiment_id = p_experiment_id AND suite_type = 'validation';
-  SELECT * INTO v_regression FROM public.experiment_runs WHERE experiment_id = p_experiment_id AND suite_type = 'regression';
+  SELECT * INTO v_validation FROM public.experiment_runs WHERE experiment_id = p_experiment_id AND suite_type = 'validation' ORDER BY started_at DESC LIMIT 1;
+  SELECT * INTO v_regression FROM public.experiment_runs WHERE experiment_id = p_experiment_id AND suite_type = 'regression' ORDER BY started_at DESC LIMIT 1;
   IF v_validation.is_demo OR v_regression.is_demo THEN RAISE EXCEPTION 'Demo evaluation runs cannot authorize deployment'; END IF;
   IF v_validation.status <> 'passed' OR v_validation.score IS NULL OR v_validation.score < v_min_score THEN RAISE EXCEPTION 'Validation gate failed'; END IF;
   IF v_regression.status <> 'passed' OR v_regression.regression_delta IS NULL OR v_regression.regression_delta < v_max_delta THEN RAISE EXCEPTION 'Holdout regression gate failed'; END IF;
