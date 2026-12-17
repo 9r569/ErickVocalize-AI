@@ -96,6 +96,7 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
     }
     if (!candidate || !baseline || !validationDataset || !regressionDataset) throw new Error("Candidate, baseline and both datasets are required.");
     if (candidate.is_demo || baseline.is_demo || validationDataset.is_demo || regressionDataset.is_demo) throw new Error("Demo versions or datasets cannot authorize a live evaluation.");
+    if (baseline.status !== "active") throw new Error("The experiment baseline is no longer active. Create a new candidate from the current active version.");
     if (candidate.parent_id !== baseline.id || candidate.status !== "candidate") throw new Error("The candidate must be an immutable candidate version derived from the selected baseline.");
     if (validationDataset.kind !== "validation" || regressionDataset.kind !== "regression") throw new Error("Choose one validation dataset and one holdout regression dataset.");
     if (!validationCases?.length || !regressionCases?.length) throw new Error("Both validation and holdout regression datasets need at least one active test case.");
