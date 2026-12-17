@@ -35,7 +35,9 @@ jobs:
       - name: Inspect AI Gateway type extension points
         run: |
           sed -n '70,135p' node_modules/@lovable.dev/ai-gateway/dist/index.d.ts
-          grep -n -E "interface ResponsesFieldsByModel|interface PayloadFieldsBySurface|type ModelsBySurface|interface ModelsBySurface|GeneratedModelsBySurface" node_modules/@lovable.dev/ai-gateway/dist/index.d.ts | head -n 40
+          sed -n '5288,5315p' node_modules/@lovable.dev/ai-gateway/dist/index.d.ts
+          sed -n '6918,6938p' node_modules/@lovable.dev/ai-gateway/dist/index.d.ts
+          grep -n -E "openai/gpt-6-astra|OpenAIAstraResponsesFields" node_modules/@lovable.dev/ai-gateway/dist/index.d.ts | head -n 40
       - name: TypeScript
         run: npm run typecheck
       - name: Unit tests
