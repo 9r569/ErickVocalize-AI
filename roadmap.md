@@ -6,6 +6,8 @@
 - [x] Deterministic demo workflow and live-model execution path with explicit mode labeling.
 - [x] Knowledge Memory: add, search, tag, provenance and archive records.
 - [x] Evaluation Lab: create datasets and expected-output test cases.
+- [x] Live experiment evaluation runner: execute candidate validation and baseline/candidate holdout calls, persist per-case outputs and lexical coverage, apply configured release thresholds, and calculate eligibility.
+- [x] Generate and persist baseline-versus-candidate output drift snapshots during evaluation.
 - [x] Experiments: create candidate strategy versions and draft experiments with separate validation and holdout datasets.
 - [x] Behavior & Drift: inspect persisted drift snapshots and examples.
 - [x] Audit Trail: filter events and export CSV.
@@ -15,12 +17,12 @@
 
 ## Still required before production
 
-- [ ] Implement evaluation execution over every active test case and persist per-case results.
-- [ ] Implement experiment orchestration that runs validation and independent holdout suites.
-- [ ] Calculate experiment eligibility only from completed validation, regression and safety gates.
-- [ ] Generate and persist drift snapshots from real baseline/candidate output comparisons.
+- [ ] Expand evaluation metrics beyond lexical coverage with independently validated semantic and task-specific evaluators.
+- [x] Implement experiment orchestration that runs validation and independent holdout suites (live model calls; capped at 30 active cases per suite).
+- [x] Calculate experiment eligibility from completed validation, regression and configured obvious safety-pattern gates.
+- [x] Generate and persist drift snapshots from real baseline/candidate output comparisons.
 - [ ] Add end-to-end tests for knowledge CRUD, evaluation runs, experiment lifecycle, deployment and rollback.
-- [ ] Run and fix lint, unit tests, type-check/build in a configured environment.
+- [ ] Run and fix lint, unit tests, type-check/build in a configured environment; GitHub Actions workflow added but no run result has been observed yet.
 - [ ] Verify Supabase migrations, RLS policies and first-admin onboarding in a clean project.
 - [ ] Add operational monitoring, backup/restore procedures and production deployment configuration.
 
