@@ -118,13 +118,10 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const createdRuns: string[] = [];
     try {
-      const { data: priorValidation } = await supabaseAdmin.from("experiment_runs").select("id").eq("experiment_id", experiment.id).eq("suite_type", "validation").maybeSingle();
-      if (priorValidation) await supabaseAdmin.from("evaluation_results").delete().eq("run_id", priorValidation.id);
-      const { data: validationRun, error: validationRunError } = await supabaseAdmin.from("experiment_runs").upsert({
+      const { data: validationRun, error: validationRunError } = await supabaseAdmin.from("experiment_runs").insert({
         experiment_id: experiment.id, suite_type: "validation", status: "running", trace_id: traceId,
-        is_demo: false, started_at: new Date().toISOString(), completed_at: null, error: null,
-        score: null, baseline_score: null, regression_delta: null, coverage: null, latency_ms: null,
-      }, { onConflict: "experiment_id,suite_type" }).select().single();
+        is_demo: false, started_at: new Date().toISOString(),
+      }).select().single();
       if (validationRunError || !validationRun) throw new Error(validationRunError?.message ?? "Could not create validation run");
       createdRuns.push(validationRun.id);
 
@@ -145,13 +142,10 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
       }).eq("id", validationRun.id);
       if (validationUpdateError) throw new Error(validationUpdateError.message);
 
-      const { data: priorRegression } = await supabaseAdmin.from("experiment_runs").select("id").eq("experiment_id", experiment.id).eq("suite_type", "regression").maybeSingle();
-      if (priorRegression) await supabaseAdmin.from("evaluation_results").delete().eq("run_id", priorRegression.id);
-      const { data: regressionRun, error: regressionRunError } = await supabaseAdmin.from("experiment_runs").upsert({
+      const { data: regressionRun, error: regressionRunError } = await supabaseAdmin.from("experiment_runs").insert({
         experiment_id: experiment.id, suite_type: "regression", status: "running", trace_id: traceId,
-        is_demo: false, started_at: new Date().toISOString(), completed_at: null, error: null,
-        score: null, baseline_score: null, regression_delta: null, coverage: null, latency_ms: null,
-      }, { onConflict: "experiment_id,suite_type" }).select().single();
+        is_demo: false, started_at: new Date().toISOString(),
+      }).select().single();
       if (regressionRunError || !regressionRun) throw new Error(regressionRunError?.message ?? "Could not create regression run");
       createdRuns.push(regressionRun.id);
 
