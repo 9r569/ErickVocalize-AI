@@ -55,7 +55,7 @@ export function AppShell() {
       <div className="lg:pl-64">
         <header className="sticky top-0 z-20 flex h-14 items-center border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}><SheetTrigger asChild><Button variant="ghost" size="icon" className="mr-2 lg:hidden" aria-label="Open navigation"><Menu className="size-5" /></Button></SheetTrigger><SheetContent side="left" className="w-72 bg-sidebar p-5"><Brand /><Navigation onNavigate={() => setMobileOpen(false)} /></SheetContent></Sheet>
-          <div className="hidden min-w-0 items-center gap-2 text-xs text-muted-foreground md:flex"><span>EVOCORE</span><ChevronRight className="size-3" /><span className="truncate text-foreground">Self-Evolving Autonomous AI Platform</span></div>
+          <div className="hidden min-w-0 items-center gap-2 text-xs text-muted-foreground md:flex"><span>EVOCORE</span><ChevronRight className="size-3" /><span className="truncate text-foreground">Controlled AI Improvement Platform</span></div>
           <div className="ml-auto flex items-center gap-4"><RuntimeIndicator />{user ? <div className="flex items-center gap-2"><span className="hidden text-right sm:block"><span className="block max-w-32 truncate text-xs font-medium">{displayName}</span><span className="block font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{role ?? "member"}</span></span><Button variant="ghost" size="sm" onClick={() => void signOut()}>Sign out</Button></div> : <Button asChild size="sm" variant="outline"><Link to="/login">Operator sign in</Link></Button>}</div>
         </header>
         <main className="mx-auto w-full max-w-[1600px] p-4 sm:p-6 lg:p-8"><Outlet /></main>
