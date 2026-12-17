@@ -162,7 +162,7 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
         ]);
         baselineTotal += baselineResult.score;
         candidateTotal += candidateResult.score;
-        safetyFailure ||= baselineResult.safetyFailure || candidateResult.safetyFailure;
+        safetyFailure ||= candidateResult.safetyFailure;
         const baselineSignature = await outputSignature(baselineResult.output);
         const candidateSignature = await outputSignature(candidateResult.output);
         driftComparisons.push({ testCaseId: testCase.id, baseline: baselineResult.output, candidate: candidateResult.output, baselineSignature, candidateSignature });
