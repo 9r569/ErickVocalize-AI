@@ -255,7 +255,6 @@ CREATE TABLE public.experiment_runs (
   completed_at timestamptz
 );
 GRANT SELECT ON public.experiment_runs TO anon, authenticated;
-GRANT INSERT, UPDATE, DELETE ON public.experiment_runs TO authenticated;
 GRANT ALL ON public.experiment_runs TO service_role;
 ALTER TABLE public.experiment_runs ENABLE ROW LEVEL SECURITY;
 CREATE INDEX experiment_runs_experiment_id_idx ON public.experiment_runs (experiment_id);
@@ -276,7 +275,6 @@ CREATE TABLE public.evaluation_results (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 GRANT SELECT ON public.evaluation_results TO anon, authenticated;
-GRANT INSERT, UPDATE, DELETE ON public.evaluation_results TO authenticated;
 GRANT ALL ON public.evaluation_results TO service_role;
 ALTER TABLE public.evaluation_results ENABLE ROW LEVEL SECURITY;
 CREATE INDEX evaluation_results_run_id_idx ON evaluation_results (run_id);
@@ -296,7 +294,6 @@ CREATE TABLE public.deployments (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 GRANT SELECT ON public.deployments TO anon, authenticated;
-GRANT INSERT ON public.deployments TO authenticated;
 GRANT ALL ON public.deployments TO service_role;
 ALTER TABLE public.deployments ENABLE ROW LEVEL SECURITY;
 CREATE INDEX deployments_strategy_version_id_idx ON public.deployments (strategy_version_id);
@@ -320,7 +317,6 @@ CREATE TABLE public.drift_snapshots (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 GRANT SELECT ON public.drift_snapshots TO anon, authenticated;
-GRANT INSERT ON public.drift_snapshots TO authenticated;
 GRANT ALL ON public.drift_snapshots TO service_role;
 ALTER TABLE public.drift_snapshots ENABLE ROW LEVEL SECURITY;
 CREATE INDEX drift_snapshots_strategy_version_id_idx ON public.drift_snapshots (strategy_version_id);
@@ -407,15 +403,13 @@ END $$;
 DO $$
 DECLARE table_name text;
 BEGIN
-  FOREACH table_name IN ARRAY ARRAY['workflow_steps','experiment_runs','evaluation_results'] LOOP
+  FOREACH table_name IN ARRAY ARRAY['workflow_steps'] LOOP
     EXECUTE format('CREATE POLICY "Operators insert child rows" ON public.%I FOR INSERT TO authenticated WITH CHECK (public.has_role((select auth.uid()), ''admin'') OR public.has_role((select auth.uid()), ''operator''))', table_name);
     EXECUTE format('CREATE POLICY "Operators update child rows" ON public.%I FOR UPDATE TO authenticated USING (public.has_role((select auth.uid()), ''admin'') OR public.has_role((select auth.uid()), ''operator'')) WITH CHECK (public.has_role((select auth.uid()), ''admin'') OR public.has_role((select auth.uid()), ''operator''))', table_name);
     EXECUTE format('CREATE POLICY "Operators delete child rows" ON public.%I FOR DELETE TO authenticated USING (public.has_role((select auth.uid()), ''admin'') OR public.has_role((select auth.uid()), ''operator''))', table_name);
   END LOOP;
 END $$;
 
-CREATE POLICY "Operators record drift" ON public.drift_snapshots FOR INSERT TO authenticated WITH CHECK (NOT is_demo AND (public.has_role((select auth.uid()), 'admin') OR public.has_role((select auth.uid()), 'operator')));
-CREATE POLICY "Admins record deployments" ON public.deployments FOR INSERT TO authenticated WITH CHECK (NOT is_demo AND actor_id = (select auth.uid()) AND public.has_role((select auth.uid()), 'admin'));
 CREATE POLICY "Admins change settings" ON public.app_settings FOR INSERT TO authenticated WITH CHECK (NOT is_demo AND updated_by = (select auth.uid()) AND public.has_role((select auth.uid()), 'admin'));
 CREATE POLICY "Admins update settings" ON public.app_settings FOR UPDATE TO authenticated USING (public.has_role((select auth.uid()), 'admin')) WITH CHECK (public.has_role((select auth.uid()), 'admin'));
 
