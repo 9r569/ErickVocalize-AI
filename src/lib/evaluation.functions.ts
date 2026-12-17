@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireRole, recordAudit } from "./server-utils.server";
 import { scoreOutput } from "./engine/scoring";
+import type { Json } from "@/integrations/supabase/types";
 
 type StrategyConfig = Record<string, unknown>;
 
@@ -206,7 +207,7 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
       const eligible = validationPassed && regressionPassed && !safetyFailure;
       const { error: finalUpdateError } = await context.supabase.from("experiments").update({
         status: eligible ? "eligible" : "rejected",
-        success_criteria: { ...asObject(experiment.success_criteria), minValidationScore: minimumScore, maxRegressionDelta },
+        success_criteria: { ...asObject(experiment.success_criteria), minValidationScore: minimumScore, maxRegressionDelta } as Json,
         updated_at: new Date().toISOString(),
       }).eq("id", experiment.id);
       if (finalUpdateError) throw new Error(finalUpdateError.message);
