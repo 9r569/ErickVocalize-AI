@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { Activity, BookOpen, ChevronRight, FlaskConical, GitBranch, History, LayoutDashboard, Menu, Network, ScrollText, Settings, ShieldCheck, TestTube2 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,8 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function RuntimeIndicator() {
-  const { data, isLoading } = useQuery({ queryKey: ["evocore", "runtime"], queryFn: () => getRuntimeStatus(), staleTime: 60_000 });
+  const getRuntimeStatusFn = useServerFn(getRuntimeStatus);
+  const { data, isLoading } = useQuery({ queryKey: ["evocore", "runtime"], queryFn: () => getRuntimeStatusFn(), staleTime: 60_000 });
   return <div className="flex items-center gap-2" title={data ? `${data.provider} · ${data.model}` : "Checking model configuration"}><span className={cn("size-1.5 rounded-full", isLoading ? "bg-muted-foreground" : data?.liveModelConfigured ? "bg-success" : "bg-warning")} /><span className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground">{isLoading ? "Checking runtime" : data?.liveModelConfigured ? "Live model configured" : "Demo mode · model unconfigured"}</span></div>;
 }
 
