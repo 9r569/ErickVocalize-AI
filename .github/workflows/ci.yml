@@ -32,6 +32,9 @@ jobs:
         run: npm install --no-package-lock --legacy-peer-deps --no-audit --no-fund
       - name: Lint
         run: npm run lint
+      - name: Inspect AI Gateway type extension points
+        run: |
+          grep -R -n -E "No responses model types are generated|interface Model|ModelFor|ModelCatalog" node_modules/@lovable.dev/ai-gateway --include="*.d.ts" | head -n 100
       - name: TypeScript
         run: npm run typecheck
       - name: Unit tests
