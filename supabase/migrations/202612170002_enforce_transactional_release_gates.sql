@@ -18,6 +18,7 @@ BEGIN
   IF NOT public.has_role((select auth.uid()), 'admin') THEN RAISE EXCEPTION 'Administrator role required'; END IF;
   SELECT * INTO v_experiment FROM public.experiments WHERE id = p_experiment_id;
   IF NOT FOUND OR v_experiment.status <> 'eligible' THEN RAISE EXCEPTION 'Experiment is not eligible for deployment'; END IF;
+  IF v_experiment.validation_dataset_id = v_experiment.regression_dataset_id THEN RAISE EXCEPTION 'Validation and regression datasets must be separate'; END IF;
   IF v_experiment.is_demo THEN RAISE EXCEPTION 'Demo experiments cannot be deployed'; END IF;
   IF EXISTS (SELECT 1 FROM public.datasets WHERE id IN (v_experiment.validation_dataset_id, v_experiment.regression_dataset_id) AND is_demo) THEN
     RAISE EXCEPTION 'Demo datasets cannot authorize deployment';
@@ -32,7 +33,7 @@ BEGIN
   END IF;
   SELECT * INTO v_candidate FROM public.strategy_versions WHERE id = v_experiment.candidate_version_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Candidate strategy version not found'; END IF;
-  IF v_candidate.is_demo OR v_candidate.status <> 'candidate' OR v_candidate.parent_id <> v_baseline.id THEN RAISE EXCEPTION 'Candidate must be a real version derived from the active baseline'; END IF;
+  IF v_candidate.is_demo OR v_candidate.status <> 'candidate' OR v_candidate.parent_id IS NULL OR v_candidate.parent_id <> v_baseline.id THEN RAISE EXCEPTION 'Candidate must be a real version derived from the active baseline'; END IF;
   IF p_confirmation <> 'DEPLOY ' || v_candidate.version_label THEN RAISE EXCEPTION 'Confirmation text does not match'; END IF;
   IF v_candidate.config ?| ARRAY['entrypoint','script','executableCode'] THEN RAISE EXCEPTION 'Executable configuration is forbidden'; END IF;
   v_min_score := COALESCE((v_experiment.success_criteria ->> 'minValidationScore')::numeric, 0.8);
