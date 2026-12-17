@@ -15,9 +15,10 @@ export async function generateLiveText(instructions: string, input: string, reas
     });
     let text = "";
     let refusal = "";
-    for await (const event of stream) {
-      if (event.type === "response.output_text.delta") text += event.delta;
-      if (event.type === "response.refusal.delta") refusal += event.delta;
+    for await (const event of stream as AsyncIterable<unknown>) {
+      if (typeof event !== "object" || event === null || !("type" in event)) continue;
+      if (event.type === "response.output_text.delta" && "delta" in event && typeof event.delta === "string") text += event.delta;
+      if (event.type === "response.refusal.delta" && "delta" in event && typeof event.delta === "string") refusal += event.delta;
     }
     if (refusal) throw new Error(`Model refused the request: ${refusal}`);
     if (!text.trim()) throw new Error("Model returned no text output");
