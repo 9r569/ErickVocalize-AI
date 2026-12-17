@@ -66,3 +66,16 @@ DROP TRIGGER IF EXISTS test_cases_immutable_after_experiment ON public.test_case
 CREATE TRIGGER test_cases_immutable_after_experiment
 BEFORE INSERT OR UPDATE OR DELETE ON public.test_cases
 FOR EACH ROW EXECUTE FUNCTION public.prevent_mutation_of_referenced_test_case();
+
+-- Operators may create candidate versions only; only the release procedures can activate or mark them known-good.
+DROP POLICY IF EXISTS "Operators create versions" ON public.strategy_versions;
+CREATE POLICY "Operators create candidate versions" ON public.strategy_versions
+FOR INSERT TO authenticated
+WITH CHECK (
+  created_by = (select auth.uid())
+  AND NOT is_demo
+  AND status = 'candidate'
+  AND NOT is_known_good
+  AND parent_id IS NOT NULL
+  AND (public.has_role((select auth.uid()), 'admin') OR public.has_role((select auth.uid()), 'operator'))
+);
