@@ -76,21 +76,26 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
     const { data: experiment, error: experimentError } = await context.supabase
       .from("experiments").select("*").eq("id", data.experimentId).single();
     if (experimentError || !experiment) throw new Error(experimentError?.message ?? "Experiment not found");
+    if (experiment.is_demo) throw new Error("Demo experiments cannot be evaluated for live release eligibility. Create a new experiment from real datasets.");
     if (!["draft", "failed", "rejected"].includes(experiment.status)) {
       throw new Error("Only draft, failed or rejected experiments can be evaluated again.");
     }
 
-    const [{ data: candidate, error: candidateError }, { data: baseline, error: baselineError }, { data: validationCases, error: validationError }, { data: regressionCases, error: regressionError }, { data: settings }] = await Promise.all([
+    const [{ data: candidate, error: candidateError }, { data: baseline, error: baselineError }, { data: validationCases, error: validationError }, { data: regressionCases, error: regressionError }, { data: validationDataset, error: validationDatasetError }, { data: regressionDataset, error: regressionDatasetError }, { data: settings }] = await Promise.all([
       context.supabase.from("strategy_versions").select("*").eq("id", experiment.candidate_version_id).single(),
       context.supabase.from("strategy_versions").select("*").eq("id", experiment.baseline_version_id).single(),
       context.supabase.from("test_cases").select("*").eq("dataset_id", experiment.validation_dataset_id).eq("active", true).order("created_at").limit(30),
       context.supabase.from("test_cases").select("*").eq("dataset_id", experiment.regression_dataset_id).eq("active", true).order("created_at").limit(30),
+      context.supabase.from("datasets").select("*").eq("id", experiment.validation_dataset_id).single(),
+      context.supabase.from("datasets").select("*").eq("id", experiment.regression_dataset_id).single(),
       context.supabase.from("app_settings").select("value").eq("key", "system").maybeSingle(),
     ]);
-    if (candidateError || baselineError || validationError || regressionError) {
-      throw new Error(candidateError?.message ?? baselineError?.message ?? validationError?.message ?? regressionError?.message ?? "Could not load evaluation inputs");
+    if (candidateError || baselineError || validationError || regressionError || validationDatasetError || regressionDatasetError) {
+      throw new Error(candidateError?.message ?? baselineError?.message ?? validationError?.message ?? regressionError?.message ?? validationDatasetError?.message ?? regressionDatasetError?.message ?? "Could not load evaluation inputs");
     }
-    if (!candidate || !baseline) throw new Error("Candidate and baseline versions are required.");
+    if (!candidate || !baseline || !validationDataset || !regressionDataset) throw new Error("Candidate, baseline and both datasets are required.");
+    if (candidate.is_demo || baseline.is_demo || validationDataset.is_demo || regressionDataset.is_demo) throw new Error("Demo versions or datasets cannot authorize a live evaluation.");
+    if (validationDataset.kind !== "validation" || regressionDataset.kind !== "regression") throw new Error("Choose one validation dataset and one holdout regression dataset.");
     if (!validationCases?.length || !regressionCases?.length) throw new Error("Both validation and holdout regression datasets need at least one active test case.");
     if (experiment.validation_dataset_id === experiment.regression_dataset_id) throw new Error("Validation and holdout datasets must be different.");
 
