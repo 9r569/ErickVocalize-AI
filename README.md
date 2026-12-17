@@ -10,6 +10,7 @@ EVOCORE is a research platform for orchestrating specialized AI stages, maintain
 - **Agent Orchestrator:** Planner, Researcher, Critic, Verifier and Synthesizer stages. Demo mode is deterministic and explicitly marked simulated; live mode requires server-side model credentials.
 - **Knowledge Memory:** add, search and archive sourced knowledge records with tags and provenance.
 - **Evaluation Lab:** create development, validation and holdout datasets, and add expected-output test cases.
+- **Experiment evaluation runner:** run live model evaluations over validation and holdout suites, compare candidate outputs with baseline outputs, persist per-case scores, calculate eligibility gates, and write drift snapshots. The current scoring is expected-token coverage plus explicit pattern checks; it is not semantic or factual verification.
 - **Experiments:** create candidate strategy versions and draft experiments with separate validation and regression datasets.
 - **Behavior & Drift:** inspect persisted output-signature comparison snapshots.
 - **Versions & Rollbacks:** inspect immutable strategy versions and deployment history.
@@ -18,7 +19,7 @@ EVOCORE is a research platform for orchestrating specialized AI stages, maintain
 
 ## Important limitations
 
-Not every workflow is fully automated yet: evaluation execution, end-to-end experiment scoring, automated drift snapshot generation, and end-to-end experiment scoring, automated drift snapshot generation, and production-level end-to-end verification still require implementation. Creating an experiment does not run it or deploy it.
+The evaluation runner is implemented but has not yet been certified by a successful CI run or against a configured Supabase project and live model credential. Production readiness still requires integration tests, migration/RLS verification, first-admin onboarding, monitoring, backup/restore, and deployment validation. Creating an experiment does not run it or deploy it.
 
 The lexical scoring utility is a transparent word-overlap rubric. It is not a semantic evaluator, a measure of model confidence, or proof that an answer is factually correct.
 
@@ -44,7 +45,7 @@ Requirements: Node.js compatible with the project toolchain and npm.
     npm test
     npm run build
 
-Run these checks after configuring the required Supabase environment variables. They have not been certified as passing by this repository sync.
+Run these checks after configuring the required Supabase environment variables. A GitHub Actions workflow now runs these checks on pushes and pull requests. A successful run is still required before treating the build as verified.
 
 ## Security
 
