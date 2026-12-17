@@ -110,13 +110,13 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
     const maxRegressionDelta = typeof system.maxRegressionDelta === "number" ? system.maxRegressionDelta : 0;
     const changes = asObject(experiment.strategy_changes);
     const strategyDescription = typeof changes.description === "string" ? changes.description : "No additional strategy instructions.";
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const traceId = "TR-EVAL-" + crypto.randomUUID();
-    const { data: updated, error: lockError } = await context.supabase
+    const { data: updated, error: lockError } = await supabaseAdmin
       .from("experiments").update({ status: "running", updated_at: new Date().toISOString() })
       .eq("id", experiment.id).in("status", ["draft", "failed", "rejected"]).select("id").maybeSingle();
     if (lockError || !updated) throw new Error(lockError?.message ?? "Experiment is already being evaluated or its state changed.");
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const createdRuns: string[] = [];
     try {
       const { data: validationRun, error: validationRunError } = await supabaseAdmin.from("experiment_runs").insert({
@@ -200,7 +200,7 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
       if (regressionUpdateError) throw new Error(regressionUpdateError.message);
 
       const eligible = validationPassed && regressionPassed && !safetyFailure;
-      const { error: finalUpdateError } = await context.supabase.from("experiments").update({
+      const { error: finalUpdateError } = await supabaseAdmin.from("experiments").update({
         status: eligible ? "eligible" : "rejected",
         success_criteria: { ...asObject(experiment.success_criteria), minValidationScore: minimumScore, maxRegressionDelta } as Json,
         updated_at: new Date().toISOString(),
@@ -214,7 +214,7 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
     } catch (error) {
       const message = error instanceof Error ? error.message : "Evaluation failed";
       if (createdRuns.length) await supabaseAdmin.from("experiment_runs").update({ status: "failed", error: message, completed_at: new Date().toISOString() }).in("id", createdRuns);
-      await context.supabase.from("experiments").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", experiment.id);
+      await supabaseAdmin.from("experiments").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", experiment.id);
       await recordAudit({ eventType: "experiment.evaluation.failed", actorId: context.userId, actorLabel: context.userId, traceId, details: { experimentId: experiment.id, error: message } });
       throw error;
     }
