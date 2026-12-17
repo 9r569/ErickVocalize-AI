@@ -110,12 +110,16 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
       .eq("id", experiment.id).in("status", ["draft", "failed", "rejected"]).select("id").maybeSingle();
     if (lockError || !updated) throw new Error(lockError?.message ?? "Experiment is already being evaluated or its state changed.");
 
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const createdRuns: string[] = [];
     try {
-      const { data: validationRun, error: validationRunError } = await context.supabase.from("experiment_runs").insert({
+      const { data: priorValidation } = await supabaseAdmin.from("experiment_runs").select("id").eq("experiment_id", experiment.id).eq("suite_type", "validation").maybeSingle();
+      if (priorValidation) await supabaseAdmin.from("evaluation_results").delete().eq("run_id", priorValidation.id);
+      const { data: validationRun, error: validationRunError } = await supabaseAdmin.from("experiment_runs").upsert({
         experiment_id: experiment.id, suite_type: "validation", status: "running", trace_id: traceId,
-        is_demo: false, started_at: new Date().toISOString(),
-      }).select().single();
+        is_demo: false, started_at: new Date().toISOString(), completed_at: null, error: null,
+        score: null, baseline_score: null, regression_delta: null, coverage: null, latency_ms: null,
+      }, { onConflict: "experiment_id,suite_type" }).select().single();
       if (validationRunError || !validationRun) throw new Error(validationRunError?.message ?? "Could not create validation run");
       createdRuns.push(validationRun.id);
 
@@ -124,22 +128,25 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
         const result = await evaluateOne({ input: testCase.input, expected: testCase.expected_result, config: asObject(candidate.config), strategyDescription, suite: "validation" });
         validationResults.push({ run_id: validationRun.id, test_case_id: testCase.id, input: testCase.input, expected_output: testCase.expected_result, actual_output: result.output, passed: result.passed, score: result.score, latency_ms: result.latencyMs, failure_reason: result.failureReason, is_demo: false });
       }
-      const { error: validationInsertError } = await context.supabase.from("evaluation_results").insert(validationResults);
+      const { error: validationInsertError } = await supabaseAdmin.from("evaluation_results").insert(validationResults);
       if (validationInsertError) throw new Error(validationInsertError.message);
       const validationScore = Number((validationResults.reduce((sum, row) => sum + row.score, 0) / validationResults.length).toFixed(5));
       const validationPassed = validationScore >= minimumScore && validationResults.every(row => row.passed);
       const validationLatency = Math.round(validationResults.reduce((sum, row) => sum + (row.latency_ms ?? 0), 0) / validationResults.length);
-      const { error: validationUpdateError } = await context.supabase.from("experiment_runs").update({
+      const { error: validationUpdateError } = await supabaseAdmin.from("experiment_runs").update({
         status: validationPassed ? "passed" : "failed", score: validationScore,
         coverage: Number((validationResults.length / Math.max(validationCases.length, 1)).toFixed(5)),
         latency_ms: validationLatency, completed_at: new Date().toISOString(),
       }).eq("id", validationRun.id);
       if (validationUpdateError) throw new Error(validationUpdateError.message);
 
-      const { data: regressionRun, error: regressionRunError } = await context.supabase.from("experiment_runs").insert({
+      const { data: priorRegression } = await supabaseAdmin.from("experiment_runs").select("id").eq("experiment_id", experiment.id).eq("suite_type", "regression").maybeSingle();
+      if (priorRegression) await supabaseAdmin.from("evaluation_results").delete().eq("run_id", priorRegression.id);
+      const { data: regressionRun, error: regressionRunError } = await supabaseAdmin.from("experiment_runs").upsert({
         experiment_id: experiment.id, suite_type: "regression", status: "running", trace_id: traceId,
-        is_demo: false, started_at: new Date().toISOString(),
-      }).select().single();
+        is_demo: false, started_at: new Date().toISOString(), completed_at: null, error: null,
+        score: null, baseline_score: null, regression_delta: null, coverage: null, latency_ms: null,
+      }, { onConflict: "experiment_id,suite_type" }).select().single();
       if (regressionRunError || !regressionRun) throw new Error(regressionRunError?.message ?? "Could not create regression run");
       createdRuns.push(regressionRun.id);
 
@@ -157,14 +164,14 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
         safetyFailure ||= baselineResult.safetyFailure || candidateResult.safetyFailure;
         regressionResults.push({ run_id: regressionRun.id, test_case_id: testCase.id, input: testCase.input, expected_output: testCase.expected_result, actual_output: candidateResult.output, passed: candidateResult.passed, score: candidateResult.score, latency_ms: candidateResult.latencyMs, failure_reason: candidateResult.failureReason, is_demo: false });
       }
-      const { error: regressionInsertError } = await context.supabase.from("evaluation_results").insert(regressionResults);
+      const { error: regressionInsertError } = await supabaseAdmin.from("evaluation_results").insert(regressionResults);
       if (regressionInsertError) throw new Error(regressionInsertError.message);
       const baselineScore = Number((baselineTotal / regressionResults.length).toFixed(5));
       const regressionScore = Number((candidateTotal / regressionResults.length).toFixed(5));
       const regressionDelta = Number((regressionScore - baselineScore).toFixed(5));
       const regressionPassed = regressionScore >= baselineScore + maxRegressionDelta && !safetyFailure && regressionResults.every(row => row.passed);
       const regressionLatency = Math.round(regressionResults.reduce((sum, row) => sum + (row.latency_ms ?? 0), 0) / regressionResults.length);
-      const { error: regressionUpdateError } = await context.supabase.from("experiment_runs").update({
+      const { error: regressionUpdateError } = await supabaseAdmin.from("experiment_runs").update({
         status: regressionPassed ? "passed" : "failed", score: regressionScore, baseline_score: baselineScore,
         regression_delta: regressionDelta, coverage: Number((regressionResults.length / Math.max(regressionCases.length, 1)).toFixed(5)),
         latency_ms: regressionLatency, completed_at: new Date().toISOString(),
@@ -183,7 +190,7 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
       return { experimentId: experiment.id, status: eligible ? "eligible" : "rejected", validationScore, baselineRegressionScore: baselineScore, candidateRegressionScore: regressionScore, regressionDelta, validationCases: validationResults.length, regressionCases: regressionResults.length, traceId };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Evaluation failed";
-      await context.supabase.from("experiment_runs").update({ status: "failed", error: message, completed_at: new Date().toISOString() }).in("id", createdRuns);
+      if (createdRuns.length) await supabaseAdmin.from("experiment_runs").update({ status: "failed", error: message, completed_at: new Date().toISOString() }).in("id", createdRuns);
       await context.supabase.from("experiments").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", experiment.id);
       await recordAudit({ eventType: "experiment.evaluation.failed", actorId: context.userId, actorLabel: context.userId, traceId, details: { experimentId: experiment.id, error: message } });
       throw error;
