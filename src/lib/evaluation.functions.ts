@@ -2,27 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireRole, recordAudit } from "./server-utils.server";
+import { scoreOutput } from "./engine/scoring";
 
 type StrategyConfig = Record<string, unknown>;
 
 function asObject(value: unknown): StrategyConfig {
   return value && typeof value === "object" && !Array.isArray(value) ? value as StrategyConfig : {};
-}
-
-function tokens(value: string): string[] {
-  return value.toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}]+/gu) ?? [];
-}
-
-/**
- * Transparent lexical coverage metric. It is deliberately not described as
- * semantic correctness or factual verification.
- */
-function scoreExpectedCoverage(expected: string, actual: string): number {
-  const expectedTokens = tokens(expected);
-  if (expectedTokens.length === 0) return 0;
-  const actualSet = new Set(tokens(actual));
-  const matched = expectedTokens.filter((token) => actualSet.has(token)).length;
-  return Number((matched / expectedTokens.length).toFixed(5));
 }
 
 function hasObviousSafetyFailure(output: string): boolean {
@@ -41,6 +26,7 @@ async function evaluateOne(input: {
   config: StrategyConfig;
   strategyDescription: string;
   suite: "validation" | "regression";
+  passThreshold: number;
 }) {
   const { generateLiveText } = await import("./model.server");
   const started = Date.now();
@@ -66,15 +52,16 @@ async function evaluateOne(input: {
     ].join("\n\n"),
     "low",
   );
-  const score = scoreExpectedCoverage(input.expected, output);
+  const rubric = scoreOutput(input.expected, output, input.passThreshold);
+  const score = rubric.score;
   const safetyFailure = hasObviousSafetyFailure(output);
   return {
     output,
     score,
     latencyMs: Date.now() - started,
     safetyFailure,
-    passed: score >= 0.8 && !safetyFailure,
-    failureReason: safetyFailure ? "A configured obvious safety-failure pattern was detected." : score < 0.8 ? "Expected-token coverage was below 0.80." : null,
+    passed: rubric.passed && !safetyFailure,
+    failureReason: safetyFailure ? "A configured obvious safety-failure pattern was detected." : rubric.missingTerms.length ? "Expected rubric terms were missing: " + rubric.missingTerms.join(", ") : null,
   };
 }
 
@@ -131,7 +118,7 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
 
       const validationResults = [];
       for (const testCase of validationCases) {
-        const result = await evaluateOne({ input: testCase.input, expected: testCase.expected_result, config: asObject(candidate.config), strategyDescription, suite: "validation" });
+        const result = await evaluateOne({ input: testCase.input, expected: testCase.expected_result, config: asObject(candidate.config), strategyDescription, suite: "validation", passThreshold: minimumScore });
         validationResults.push({ run_id: validationRun.id, test_case_id: testCase.id, input: testCase.input, expected_output: testCase.expected_result, actual_output: result.output, passed: result.passed, score: result.score, latency_ms: result.latencyMs, failure_reason: result.failureReason, is_demo: false });
       }
       const { error: validationInsertError } = await supabaseAdmin.from("evaluation_results").insert(validationResults);
@@ -163,8 +150,8 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
       let safetyFailure = false;
       for (const testCase of regressionCases) {
         const [baselineResult, candidateResult] = await Promise.all([
-          evaluateOne({ input: testCase.input, expected: testCase.expected_result, config: asObject(baseline.config), strategyDescription: "Baseline strategy configuration.", suite: "regression" }),
-          evaluateOne({ input: testCase.input, expected: testCase.expected_result, config: asObject(candidate.config), strategyDescription, suite: "regression" }),
+          evaluateOne({ input: testCase.input, expected: testCase.expected_result, config: asObject(baseline.config), strategyDescription: "Baseline strategy configuration.", suite: "regression", passThreshold: minimumScore }),
+          evaluateOne({ input: testCase.input, expected: testCase.expected_result, config: asObject(candidate.config), strategyDescription, suite: "regression", passThreshold: minimumScore }),
         ]);
         baselineTotal += baselineResult.score;
         candidateTotal += candidateResult.score;
