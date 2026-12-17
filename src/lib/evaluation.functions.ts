@@ -31,6 +31,8 @@ async function evaluateOne(input: {
   const { generateLiveText } = await import("./model.server");
   const started = Date.now();
   const configText = JSON.stringify(input.config, null, 2).slice(0, 6000);
+  const configuredEffort = input.config["reasoningEffort"];
+  const reasoningEffort = configuredEffort === "high" || configuredEffort === "medium" ? configuredEffort : "low";
   const output = await generateLiveText(
     [
       "You are an evaluation subject in EVOCORE, a controlled AI research platform.",
@@ -50,7 +52,7 @@ async function evaluateOne(input: {
       input.input.slice(0, 6000),
       "Produce the best answer under the strategy above.",
     ].join("\n\n"),
-    "low",
+    reasoningEffort,
   );
   const rubric = scoreOutput(input.expected, output, input.passThreshold);
   const score = rubric.score;
