@@ -8,6 +8,8 @@
 - [x] Evaluation Lab: create datasets and expected-output test cases.
 - [x] Live experiment evaluation runner: execute candidate validation and baseline/candidate holdout calls, persist per-case outputs and lexical coverage, apply configured release thresholds, and calculate eligibility.
 - [x] Generate and persist baseline-versus-candidate output drift snapshots during evaluation.
+- [x] Preserve immutable evaluation attempts and make release procedures re-check the latest validation and regression runs.
+- [x] Separate real baseline versions from demo seed records and block demo experiments, datasets, runs and versions from authorizing live releases.
 - [x] Experiments: create candidate strategy versions and draft experiments with separate validation and holdout datasets.
 - [x] Behavior & Drift: inspect persisted drift snapshots and examples.
 - [x] Audit Trail: filter events and export CSV.
@@ -29,6 +31,7 @@
 ## Safety boundaries
 
 - Candidate versions are immutable configuration records, not executable code.
-- Deployment and rollback are database-gated and require an administrator.
+- Deployment and rollback are database-gated, serialized, and require an administrator.
+- Demo records cannot authorize a real deployment or rollback.
 - Demo workflow outputs are simulated and must never be presented as real model output.
 - The current lexical scoring helper is a transparent word-overlap heuristic, not a semantic truth evaluator.
