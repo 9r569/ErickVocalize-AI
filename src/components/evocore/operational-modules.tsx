@@ -172,7 +172,7 @@ export function VersionsModule() {
 }
 
 export function SettingsModule() {
-  const {data}=useSuspenseQuery(workspaceQueryOptions);const {user,canOperate}=useAuth();const refresh=useRefresh();
+  const {data}=useSuspenseQuery(workspaceQueryOptions);const {user,isAdmin}=useAuth();const refresh=useRefresh();
   const setting=data.settings.find(s=>s.key==="system");const current=getSystemConfig(data);
   const [threshold,setThreshold]=useState(String(current.driftThreshold));const [minimum,setMinimum]=useState(String(current.minValidationScore));const [regression,setRegression]=useState(String(current.maxRegressionDelta));const [safety,setSafety]=useState(current.safetyPassRequired);const [error,setError]=useState<unknown>(null);
   const save=async()=>{setError(null);const d=Number(threshold),m=Number(minimum),r=Number(regression);if(![d,m,r].every(Number.isFinite)||d<0||d>1||m<0||m>1||r< -1||r>1){setError(new Error("Thresholds must be valid ratios between 0 and 1 (regression delta may be -1 to 1)."));return;}if(!setting){setError(new Error("System settings row is missing; seed the database before editing settings."));return;}const value={...((setting.value&&typeof setting.value==="object"&&!Array.isArray(setting.value))?setting.value:{}),driftThreshold:d,minValidationScore:m,maxRegressionDelta:r,safetyPassRequired:safety};const {error:e}=await supabase.from("app_settings").update({value,updated_at:new Date().toISOString(),updated_by:user?.id??null}).eq("key","system");if(e){setError(e);return;}toast.success("Safety settings saved");await refresh();};
