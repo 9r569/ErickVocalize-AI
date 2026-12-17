@@ -84,7 +84,7 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
     const [{ data: candidate, error: candidateError }, { data: baseline, error: baselineError }, { data: validationCases, error: validationError }, { data: regressionCases, error: regressionError }, { data: validationDataset, error: validationDatasetError }, { data: regressionDataset, error: regressionDatasetError }, { data: settings }] = await Promise.all([
       context.supabase.from("strategy_versions").select("*").eq("id", experiment.candidate_version_id).single(),
       context.supabase.from("strategy_versions").select("*").eq("id", experiment.baseline_version_id).single(),
-      context.supabase.from("test_cases").select("*").eq("dataset_id", experiment.validation_dataset_id).eq("active", true).order("created_at").limit(30),
+      context.supabase.from("test_cases").select("*").eq("dataset_id", experiment.validation_dataset_id).eq("active", true).order("created_at").limit(11),
       context.supabase.from("test_cases").select("*").eq("dataset_id", experiment.regression_dataset_id).eq("active", true).order("created_at").limit(30),
       context.supabase.from("datasets").select("*").eq("id", experiment.validation_dataset_id).single(),
       context.supabase.from("datasets").select("*").eq("id", experiment.regression_dataset_id).single(),
@@ -95,8 +95,10 @@ export const runExperimentEvaluation = createServerFn({ method: "POST" })
     }
     if (!candidate || !baseline || !validationDataset || !regressionDataset) throw new Error("Candidate, baseline and both datasets are required.");
     if (candidate.is_demo || baseline.is_demo || validationDataset.is_demo || regressionDataset.is_demo) throw new Error("Demo versions or datasets cannot authorize a live evaluation.");
+    if (candidate.parent_id !== baseline.id || candidate.status !== "candidate") throw new Error("The candidate must be an immutable candidate version derived from the selected baseline.");
     if (validationDataset.kind !== "validation" || regressionDataset.kind !== "regression") throw new Error("Choose one validation dataset and one holdout regression dataset.");
     if (!validationCases?.length || !regressionCases?.length) throw new Error("Both validation and holdout regression datasets need at least one active test case.");
+    if (validationCases.length > 10 || regressionCases.length > 10) throw new Error("Each evaluation suite is limited to 10 active cases per run. Reduce the active cases or split the suite; no partial evaluation was started.");
     if (experiment.validation_dataset_id === experiment.regression_dataset_id) throw new Error("Validation and holdout datasets must be different.");
 
     const { isLiveModelConfigured } = await import("./model.server");
