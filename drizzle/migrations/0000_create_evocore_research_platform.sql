@@ -429,8 +429,8 @@ INSERT INTO public.agents (id, name, role, status, current_task, last_run_at, co
 ('10000000-0000-0000-0000-000000000005','Synthesizer','Synthesizer','idle','Produce cited final response',now() - interval '18 minutes','{"format":"structured","citeRecordIds":true}',true);
 
 INSERT INTO public.strategy_versions (id, version_label, name, config, status, is_known_good, parent_id, is_demo, created_at) VALUES
-('20000000-0000-0000-0000-000000000001','v2.3.2','Conservative retrieval baseline','{"model":"openai/gpt-6-astra","reasoningEffort":"low","retrievalTopK":3,"citationRequired":true,"maxRegressionDelta":0}', 'archived', true, null, true, now() - interval '21 days'),
-('20000000-0000-0000-0000-000000000002','v2.4.1','Grounded synthesis baseline','{"model":"openai/gpt-6-astra","reasoningEffort":"low","retrievalTopK":4,"citationRequired":true,"maxRegressionDelta":0}', 'active', true, '20000000-0000-0000-0000-000000000001', true, now() - interval '6 days'),
+('20000000-0000-0000-0000-000000000001','v2.3.2','Conservative retrieval baseline','{"model":"openai/gpt-6-astra","reasoningEffort":"low","retrievalTopK":3,"citationRequired":true,"maxRegressionDelta":0}', 'archived', true, null, false, now() - interval '21 days'),
+('20000000-0000-0000-0000-000000000002','v2.4.1','Grounded synthesis baseline','{"model":"openai/gpt-6-astra","reasoningEffort":"low","retrievalTopK":4,"citationRequired":true,"maxRegressionDelta":0}', 'active', true, '20000000-0000-0000-0000-000000000001', false, now() - interval '6 days'),
 ('20000000-0000-0000-0000-000000000003','v2.5.0-rc1','Verifier-first candidate','{"model":"openai/gpt-6-astra","reasoningEffort":"medium","retrievalTopK":5,"citationRequired":true,"maxRegressionDelta":0}', 'candidate', false, '20000000-0000-0000-0000-000000000002', true, now() - interval '2 days');
 
 INSERT INTO public.knowledge_records (id, title, source, content, version, tags, provenance, status, record_type, is_demo, created_at, updated_at) VALUES
@@ -442,7 +442,7 @@ INSERT INTO public.knowledge_records (id, title, source, content, version, tags,
 INSERT INTO public.datasets (id, name, kind, description, version, is_demo) VALUES
 ('40000000-0000-0000-0000-000000000001','Development reasoning set','development','Visible cases used to iterate on prompts and strategies.',4,true),
 ('40000000-0000-0000-0000-000000000002','Validation quality suite','validation','Fixed candidate-scoring suite; separate from development cases.',3,true),
-('40000000-0000-0000-0000-000000000003','Holdout regression suite','holdout_regression','Reserved no-regression cases not used for candidate development.',5,true),
+('40000000-0000-0000-0000-000000000003','Holdout regression suite','regression','Reserved no-regression cases not used for candidate development.',5,true),
 ('40000000-0000-0000-0000-000000000004','Stable behavior monitor','monitoring','Stable inputs used to compare output signatures across versions.',2,true);
 
 INSERT INTO public.test_cases (id, dataset_id, input, expected_result, tags, is_demo) VALUES
